@@ -2459,8 +2459,8 @@ def register_scheduled_task(
         task_description: What the task does.
         task_prompt: Detailed instruction for each execution.
         schedule_cron: Cron expression (e.g. '0 9 * * 1-5' for weekdays 9am).
-        time_zone: IANA timezone for the Cloud Scheduler job (e.g. 'America/Los_Angeles'). Defaults to UTC.
-                
+        time_zone: IANA timezone for the Cloud Scheduler job (e.g. 'America/Los_Angeles'). Defaults to UTC.   
+    
     Returns:
         dict with task_id, schedule, and job_name.
     """

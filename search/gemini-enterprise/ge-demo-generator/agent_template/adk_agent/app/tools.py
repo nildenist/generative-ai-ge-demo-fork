@@ -2450,6 +2450,7 @@ def register_scheduled_task(
     task_prompt: str,
     schedule_cron: str,
     tool_context: ToolContext,
+    time_zone: str = "UTC",
 ) -> dict:
     """Registers a new scheduled task with automatic Cloud Scheduler job creation.
 
@@ -2458,7 +2459,8 @@ def register_scheduled_task(
         task_description: What the task does.
         task_prompt: Detailed instruction for each execution.
         schedule_cron: Cron expression (e.g. '0 9 * * 1-5' for weekdays 9am).
-
+        time_zone: IANA timezone for the Cloud Scheduler job (e.g. 'America/Los_Angeles'). Defaults to UTC.
+                
     Returns:
         dict with task_id, schedule, and job_name.
     """
@@ -2480,6 +2482,7 @@ def register_scheduled_task(
         "task_prompt": task_prompt,
         "task_type": "scheduled",
         "schedule_cron": schedule_cron,
+        "time_zone": time_zone,
         "created_at": _now,
     }
     if _fs and _demo_id:
@@ -2513,7 +2516,7 @@ def register_scheduled_task(
         _job = scheduler_v1.Job(
             name=_parent + "/jobs/" + _job_id,
             schedule=schedule_cron,
-            time_zone="Asia/Tokyo",
+            time_zone=time_zone,
             pubsub_target=scheduler_v1.PubsubTarget(
                 topic_name=_topic_path,
                 data=_payload,
@@ -4183,6 +4186,7 @@ if os.environ.get("ENABLE_MANAGED_AGENT") == "1":
         schedule_cron: str,
         input_data: str = "",
         tool_context: ToolContext = None,
+        time_zone: str = "UTC",
     ) -> dict:
         """Registers a RECURRING schedule that automatically delegates a task to
         the fully autonomous cloud sandbox agent at the given cron times - even
@@ -4205,7 +4209,8 @@ if os.environ.get("ENABLE_MANAGED_AGENT") == "1":
             task_description: COMPLETE, self-contained instruction in the USER'S
                 language - same rules as delegate_autonomous_task: describe
                 OUTCOMES only, never this agent's own tool names.
-            schedule_cron: Cron expression, Asia/Tokyo timezone (e.g. '0 8 * * 1-5').
+            schedule_cron: Cron expression (e.g. '0 8 * * 1-5').
+            time_zone: IANA timezone for the Cloud Scheduler job (e.g. 'America/Los_Angeles'). Defaults to UTC.
             input_data: Optional data to embed verbatim into every fire.
 
         Returns:
@@ -4237,6 +4242,7 @@ if os.environ.get("ENABLE_MANAGED_AGENT") == "1":
             "input_data": input_data,
             "task_type": "scheduled_autonomous",
             "schedule_cron": schedule_cron,
+            "time_zone": time_zone,
             "created_at": _now,
         })
         # The schedule's own execution doc stays status 'scheduled'; per-fire
@@ -4264,7 +4270,7 @@ if os.environ.get("ENABLE_MANAGED_AGENT") == "1":
             _job = scheduler_v1.Job(
                 name=_parent + "/jobs/" + _job_id,
                 schedule=schedule_cron,
-                time_zone="Asia/Tokyo",
+                time_zone=time_zone,
                 pubsub_target=scheduler_v1.PubsubTarget(topic_name=_topic_path, data=_payload),
             )
             _created = _sched_client.create_job(parent=_parent, job=_job)
@@ -4280,7 +4286,7 @@ if os.environ.get("ENABLE_MANAGED_AGENT") == "1":
             "task_name": task_name,
             "schedule": schedule_cron,
             "job_name": _job_name,
-            "message": "Autonomous schedule registered (timezone Asia/Tokyo). Each fire runs in the sandbox "
+            "message": f"Autonomous schedule registered (timezone {time_zone}). Each fire runs in the sandbox "
                        "even while the user is offline; progress and completion are announced automatically "
                        "on the user's next message. Tell the user this, including the schedule in plain words.",
         }
